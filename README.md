@@ -8,7 +8,7 @@ Despliegue de Andes Market en Amazon EKS para S09 / AP7. Infraestructura en Terr
 
 ## Requisitos para aprovisionar
 
-- Cuenta AWS con créditos vigentes, AWS CLI v2 autenticado en `us-east-1` y permisos para crear VPC, EKS, IAM, ECR y recursos relacionados.
+- Cuenta AWS con créditos vigentes, AWS CLI v2 autenticado en `us-east-2` y permisos para crear VPC, EKS, IAM, ECR y recursos relacionados.
 - Terraform >= 1.6 en el equipo que aprovisiona (no se usa para construir contenedores).
 - Repositorio GitHub `GalaVilcapoma/andes-eks-gala` y permisos para configurar Actions secrets.
 - `kubectl` compatible con la versión de EKS; Helm 3 para los add-ons; `k6` para la prueba de carga.
@@ -33,7 +33,7 @@ La infraestructura incluye VPC `10.0.0.0/16`, dos AZ, dos subredes públicas y d
 Configura `kubectl` en el equipo operador (no hace falta Docker local):
 
 ```bash
-aws eks update-kubeconfig --region us-east-1 --name andes-eks-gala
+aws eks update-kubeconfig --region us-east-2 --name andes-eks-gala
 kubectl get nodes -o wide
 ```
 
@@ -56,7 +56,7 @@ kubectl create serviceaccount aws-load-balancer-controller -n kube-system --dry-
 kubectl annotate serviceaccount aws-load-balancer-controller -n kube-system eks.amazonaws.com/role-arn="$(cd infra && terraform output -raw alb_controller_role_arn)" --overwrite
 helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
   -n kube-system --set clusterName=andes-eks-gala \
-  --set region=us-east-1 --set vpcId="$(cd infra && terraform output -raw vpc_id)" \
+  --set region=us-east-2 --set vpcId="$(cd infra && terraform output -raw vpc_id)" \
   --set serviceAccount.create=false --set serviceAccount.name=aws-load-balancer-controller
 kubectl top nodes
 ```
@@ -100,8 +100,8 @@ El primer push de GitHub Actions debe publicar las etiquetas correspondientes an
 5. **Aplicación:** comprueba `kubectl get all -n andes-prod`, `kubectl get pvc -n andes-prod`, crea un producto con `curl -X POST` a la URL ALB `/api/products` y luego lista con `curl` a `/api/products`.
 6. **Ingress:** abre la URL del ALB y conserva `kubectl describe ingress andes-market -n andes-prod`.
 7. **HPA:** en una terminal ejecuta `kubectl get hpa -n andes-prod -w`; en otra corre `BASE_URL=http://<DNS-ALB> k6 run load-test/stress.js`. El escenario dura 3 minutos. Guarda ambas salidas.
-8. **Rollout y rollback:** deja un bucle `while true; do curl -fsS "http://<DNS-ALB>/api/health" || echo ERROR; sleep 1; done` ejecutándose. Dispara manualmente el workflow con `image_tag=v1.1.0`, comprueba que no aparezcan errores y consulta `kubectl rollout history deployment/api -n andes-prod`. Para reproducir un fallo controlado, ejecuta `kubectl set image deployment/api api="<ID>.dkr.ecr.us-east-1.amazonaws.com/andes-api:v1.2.0-does-not-exist" -n andes-prod`, observa `kubectl rollout status deployment/api -n andes-prod --timeout=2m || true`, y revisa `kubectl get pods -n andes-prod`, `kubectl describe pod <pod-fallido> -n andes-prod` y `kubectl logs <pod-fallido> -n andes-prod`. Luego ejecuta `kubectl rollout undo deployment/api -n andes-prod` y captura `kubectl rollout history`. Detén el bucle `curl` al terminar.
-9. **CI/CD, logs y limpieza:** conserva la ejecución de Actions, captura `kubectl logs deployment/api -n andes-prod` y revisa los logs enviados a CloudWatch con `aws logs tail "/aws/otel/containerinsights/andes-eks-gala/application" --since 10m --follow --region us-east-1`. Destruye toda la infraestructura al final.
+8. **Rollout y rollback:** deja un bucle `while true; do curl -fsS "http://<DNS-ALB>/api/health" || echo ERROR; sleep 1; done` ejecutándose. Dispara manualmente el workflow con `image_tag=v1.1.0`, comprueba que no aparezcan errores y consulta `kubectl rollout history deployment/api -n andes-prod`. Para reproducir un fallo controlado, ejecuta `kubectl set image deployment/api api="<ID>.dkr.ecr.us-east-2.amazonaws.com/andes-api:v1.2.0-does-not-exist" -n andes-prod`, observa `kubectl rollout status deployment/api -n andes-prod --timeout=2m || true`, y revisa `kubectl get pods -n andes-prod`, `kubectl describe pod <pod-fallido> -n andes-prod` y `kubectl logs <pod-fallido> -n andes-prod`. Luego ejecuta `kubectl rollout undo deployment/api -n andes-prod` y captura `kubectl rollout history`. Detén el bucle `curl` al terminar.
+9. **CI/CD, logs y limpieza:** conserva la ejecución de Actions, captura `kubectl logs deployment/api -n andes-prod` y revisa los logs enviados a CloudWatch con `aws logs tail "/aws/otel/containerinsights/andes-eks-gala/application" --since 10m --follow --region us-east-2`. Destruye toda la infraestructura al final.
 
 Comandos útiles de verificación:
 

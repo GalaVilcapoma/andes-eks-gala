@@ -34,7 +34,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: REPLACE_WITH_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/andes-api:v1.0.0
+          image: REPLACE_WITH_ACCOUNT_ID.dkr.ecr.us-east-2.amazonaws.com/andes-api:v1.0.0
           imagePullPolicy: IfNotPresent
           ports: [{ name: http, containerPort: 8000 }]
           env:

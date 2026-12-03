@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: us-east-2
   EKS_CLUSTER_NAME: andes-eks-gala
 
 jobs:
