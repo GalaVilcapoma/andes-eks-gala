@@ -8,7 +8,7 @@ module "eks" {
   cluster_endpoint_private_access = true
   enable_irsa                     = true
   authentication_mode             = "API_AND_CONFIG_MAP"
-  vpc_id                          = data.aws_subnet.private[0].vpc_id
+  vpc_id                          = data.aws_subnet.private.vpc_id
   subnet_ids                      = var.private_subnet_ids
   control_plane_subnet_ids        = var.private_subnet_ids
 
