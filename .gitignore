@@ -1,0 +1,35 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.lock.hcl
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Build and editor artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+.vscode/
+.idea/
+*.log
+k8s/secrets.generated.yaml
