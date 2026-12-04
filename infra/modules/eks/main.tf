@@ -17,8 +17,6 @@ module "eks" {
     kube-proxy             = { most_recent = true }
     vpc-cni                = { most_recent = true }
     eks-pod-identity-agent = { most_recent = true }
-    aws-ebs-csi-driver     = { most_recent = true }
-    amazon-cloudwatch-observability = { most_recent = true }
   }
 
   eks_managed_node_groups = {
@@ -31,9 +29,6 @@ module "eks" {
       subnet_ids     = var.private_subnet_ids
       capacity_type  = "ON_DEMAND"
       iam_role_additional_policies = {
-        EBSCSIDriver     = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
-        CloudWatchAgent  = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
-        XrayWrite        = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
       }
     }
   }
@@ -55,6 +50,98 @@ module "eks" {
 
 data "aws_subnet" "private" {
   id = var.private_subnet_ids[0]
+}
+
+data "aws_iam_policy_document" "ebs_csi_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [module.eks.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(module.eks.cluster_oidc_issuer_url, "https://", "")}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(module.eks.cluster_oidc_issuer_url, "https://", "")}:sub"
+      values   = ["system:serviceaccount:kube-system:ebs-csi-controller-sa"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ebs_csi" {
+  name               = "${var.cluster_name}-ebs-csi"
+  assume_role_policy = data.aws_iam_policy_document.ebs_csi_assume.json
+  tags               = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "ebs_csi" {
+  role       = aws_iam_role.ebs_csi.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+}
+
+resource "aws_eks_addon" "ebs_csi" {
+  cluster_name                = module.eks.cluster_name
+  addon_name                  = "aws-ebs-csi-driver"
+  most_recent                 = true
+  service_account_role_arn    = aws_iam_role.ebs_csi.arn
+  resolve_conflicts_on_create = "OVERWRITE"
+  tags                        = var.tags
+
+  depends_on = [aws_iam_role_policy_attachment.ebs_csi]
+}
+
+data "aws_iam_policy_document" "cloudwatch_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [module.eks.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(module.eks.cluster_oidc_issuer_url, "https://", "")}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(module.eks.cluster_oidc_issuer_url, "https://", "")}:sub"
+      values   = ["system:serviceaccount:amazon-cloudwatch:cloudwatch-agent"]
+    }
+  }
+}
+
+resource "aws_iam_role" "cloudwatch_observability" {
+  name               = "${var.cluster_name}-cloudwatch-observability"
+  assume_role_policy = data.aws_iam_policy_document.cloudwatch_assume.json
+  tags               = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.cloudwatch_observability.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_xray" {
+  role       = aws_iam_role.cloudwatch_observability.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
+}
+
+resource "aws_eks_addon" "cloudwatch_observability" {
+  cluster_name                = module.eks.cluster_name
+  addon_name                  = "amazon-cloudwatch-observability"
+  most_recent                 = true
+  service_account_role_arn    = aws_iam_role.cloudwatch_observability.arn
+  resolve_conflicts_on_create = "OVERWRITE"
+  tags                        = var.tags
+
+  depends_on = [
+    aws_iam_role_policy_attachment.cloudwatch_agent,
+    aws_iam_role_policy_attachment.cloudwatch_xray,
+  ]
 }
 
 data "aws_iam_policy_document" "alb_assume" {

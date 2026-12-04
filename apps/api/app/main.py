@@ -1,6 +1,7 @@
 import os
 import time
 from contextlib import asynccontextmanager
+from decimal import Decimal
 
 import psycopg
 from fastapi import FastAPI, HTTPException
@@ -41,7 +42,7 @@ app = FastAPI(title="Andes Market API", version=VERSION, lifespan=lifespan)
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=2000)
-    price: float = Field(ge=0)
+    price: Decimal = Field(ge=Decimal("0"))
 
 
 @app.get("/api/health")

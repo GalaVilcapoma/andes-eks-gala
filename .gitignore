@@ -10,13 +10,16 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-.terraform.lock.hcl
+*.tfplan
+terraform.tfstate.backup
 
 # Credentials and local configuration
 .env
 .env.*
 !.env.example
 *credentials*
+.aws/
+.kube/
 *.pem
 *.key
 *.p12
@@ -33,3 +36,4 @@ venv/
 .idea/
 *.log
 k8s/secrets.generated.yaml
+k8s/01-secrets.yaml
