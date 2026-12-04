@@ -203,4 +203,4 @@ El script genera `docs/informe-AP7-Gala-Anthony.pdf`, incorpora las imágenes de
 
 ## Video de demostración (5 a 8 minutos)
 
-[Ver video de demostración en YouTube/Drive](PEGAR_AQUI_EL_ENLACE_DEL_VIDEO)
+[Ver video de demostración en Google Drive](https://drive.google.com/drive/folders/1Zm9L6ggw6sIjJ4Z0tyUP9S9YBsBpf9gC?usp=sharing)
